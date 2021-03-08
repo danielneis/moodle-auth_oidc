@@ -658,6 +658,8 @@ class base {
         if (empty($oidcuniqid)) {
             $oidcuniqid = $idtoken->claim('sub');
         }
+        // Use preferred_username if available (Okta).
+        $oidcuniqid = $this->preferred_username($idtoken);
         return [$oidcuniqid, $idtoken];
     }
 
@@ -746,6 +748,7 @@ class base {
             // Determine remote username depending on IdP type, or fall back to standard 'sub'.
             $oidcusername = $this->get_oidc_username_from_token_claim($idtoken, 'auto');
         }
+        $oidcusername = $this->preferred_username($idtoken);
 
         $useridentifier = $this->get_oidc_username_from_token_claim($idtoken);
 
@@ -905,5 +908,11 @@ class base {
                 $userdata[$claimname] = $claimvalue;
             }
         }
+    }
+
+    private function preferred_username($idtoken) {
+        $oidcuniqid = $idtoken->claim('preferred_username');
+        $oidcuniqid = explode('@', $oidcuniqid);
+        return $oidcuniqid[0];
     }
 }
