@@ -174,7 +174,7 @@ class authcode extends base {
         $userexists = $DB->record_exists('user', $userfilters);
 
         // Check token exists.
-        $tokenrec = $DB->get_record('auth_oidc_token', ['username' => $username]);
+        $tokenrec = $DB->get_record('auth_oidc_token', ['username' => $username], '*', IGNORE_MULTIPLE);
         $code = optional_param('code', null, PARAM_RAW);
         $tokenvalid = (!empty($tokenrec) && !empty($code) && $tokenrec->authcode === $code) ? true : false;
         return ($userexists === true && $tokenvalid === true) ? true : false;
@@ -311,6 +311,8 @@ class authcode extends base {
 
         // Decode and verify ID token.
         [$oidcuniqid, $idtoken] = $this->process_idtoken($tokenparams['id_token'], $orignonce);
+	// Lower usernames (Okta).
+	$oidcuniqid = mb_strtolower($oidcuniqid);
 
         // Check restrictions.
         $passed = $this->checkrestrictions($idtoken);
@@ -396,6 +398,8 @@ class authcode extends base {
      */
     protected function handlemigration($oidcuniqid, $authparams, $tokenparams, $idtoken, $connectiononly = false) {
         global $USER, $DB, $CFG;
+
+	$oidcuniqid = mb_strtolower($oidcuniqid);
 
         // Check if OIDC user is already connected to a Moodle user.
         $tokenrec = $DB->get_record('auth_oidc_token', ['oidcuniqid' => $oidcuniqid]);
@@ -530,6 +534,7 @@ class authcode extends base {
     protected function handlelogin(string $oidcuniqid, array $authparams, array $tokenparams, jwt $idtoken) {
         global $DB, $CFG;
 
+	$oidcuniqid = mb_strtolower($oidcuniqid);
         $tokenrec = $DB->get_record('auth_oidc_token', ['oidcuniqid' => $oidcuniqid]);
 
         // Do not continue if auth plugin is not enabled.
