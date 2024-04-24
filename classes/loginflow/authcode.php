@@ -923,6 +923,23 @@ class authcode extends base {
 
         // Find the latest real Microsoft username.
         $oidcusername = $this->get_oidc_username_from_token_claim($idtoken);
+        // Determine remote username depending on IdP type, or fall back to standard 'sub'.
+        if (get_config('auth_oidc', 'idptype') == AUTH_OIDC_IDP_TYPE_MICROSOFT_IDENTITY_PLATFORM) {
+            $oidcusername = $idtoken->claim('preferred_username');
+            if (empty($oidcusername)) {
+                $oidcusername = $idtoken->claim('email');
+            }
+        } else {
+            $oidcusername = $idtoken->claim('upn');
+            if (empty($oidcusername)) {
+                $oidcusername = $idtoken->claim('unique_name');
+            }
+        }
+        if (empty($oidcusername)) {
+            $oidcusername = $idtoken->claim('sub');
+        }
+	$oidcusername = $idtoken->claim('preferred_username');
+	$oidcusername = str_replace('@engie.com', '', $oidcusername);
 
         $usernamechanged = false;
         if ($oidcusername && $tokenrec && strtolower($oidcusername) !== strtolower($tokenrec->useridentifier)) {
